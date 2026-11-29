@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Legit</title>
+<title>Legit — Player de Música</title>
 <meta name="theme-color" content="#6d28d9">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -107,7 +107,7 @@ body.lib #main{display:none}
     <input id="q" type="search" placeholder="O que você quer ouvir?">
     <div class="rt">
       <button class="cb" id="eqb" title="Equalizador">🎚</button>
-      <button class="cb" id="add" title="Adicionar músicas">＋</button>
+      <button class="cb" id="add" title="Adicionar músicas ou MP4 (reproduz somente o áudio)">＋</button>
     </div>
   </div>
   <div id="side" class="panel">
@@ -132,7 +132,7 @@ body.lib #main{display:none}
   </div>
 </div>
 <div id="menu"></div>
-<input id="file" type="file" accept="audio/*" multiple hidden>
+<input id="file" type="file" accept="audio/*,video/mp4,.mp4,.m4a,.aac,.wav,.ogg,.flac" multiple hidden>
 <audio id="au" preload="metadata"></audio>
 <script>
 const $=s=>document.querySelector(s),au=$('#au');
@@ -266,7 +266,16 @@ if('mediaSession' in navigator){const m=navigator.mediaSession;m.setActionHandle
 
 /* ui */
 $('#add').onclick=()=>$('#file').click();
-$('#file').onchange=async e=>{for(const f of e.target.files){const rec={id:Date.now()+'-'+Math.random().toString(36).slice(2),name:f.name,blob:f,liked:false};await dbOp('readwrite',s=>s.put(rec));tracks.push(mk(rec))}e.target.value='';render()};
+$('#file').onchange=async e=>{
+  for(const f of [...e.target.files]){
+    const isAudio=f.type.startsWith('audio/')||/\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(f.name);
+    const isMp4=f.type==='video/mp4'||/\.mp4$/i.test(f.name);
+    if(!isAudio&&!isMp4)continue;
+    const rec={id:Date.now()+'-'+Math.random().toString(36).slice(2),name:f.name,blob:f,liked:false,container:isMp4?'mp4-audio':'audio'};
+    await dbOp('readwrite',s=>s.put(rec));tracks.push(mk(rec));
+  }
+  e.target.value='';render();
+};
 $('#q').oninput=renderMain;
 $('#home').onclick=()=>go('all');
 let prevView='all';
